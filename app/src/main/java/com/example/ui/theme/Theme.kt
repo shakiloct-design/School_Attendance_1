@@ -9,7 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
-private val TrfLightColorScheme = lightColorScheme(
+private val SchoolLightColorScheme = lightColorScheme(
     primary = ForestTeal,
     onPrimary = PureWhite,
     primaryContainer = SageMint,
@@ -38,7 +38,7 @@ private val TrfLightColorScheme = lightColorScheme(
 
 private val ColorErrorDark = androidx.compose.ui.graphics.Color(0xFFFFB4AB)
 
-private val TrfDarkColorScheme = darkColorScheme(
+private val SchoolDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,
@@ -71,11 +71,11 @@ val AppShapes = Shapes(
 )
 
 @Composable
-fun TRFAttendanceTheme(
+fun SchoolAttendanceTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) TrfDarkColorScheme else TrfLightColorScheme
+    val colorScheme = if (darkTheme) SchoolDarkColorScheme else SchoolLightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
