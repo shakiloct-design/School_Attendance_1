@@ -1,42 +1,61 @@
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.content.Context
-import com.example.BuildConfig
+import android.provider.Settings
 import java.security.MessageDigest
-import java.security.SecureRandom
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
-/**
- * Offline, per-installation activation check.
- *
- * DEVICE_BINDING_HASH is deliberately supplied at build time, never stored in
- * source control. It is the activation code displayed by an initial,
- * unactivated APK installed on the intended phone. The code is stored locally
- * so it survives signed updates; a copied APK on another phone has a different code.
- */
 object DeviceBinding {
-    private const val PREFERENCES_NAME = "device_binding"
-    private const val INSTALLATION_CODE_KEY = "installation_code"
 
-    fun activationCode(context: Context): String {
-        val preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
-        preferences.getString(INSTALLATION_CODE_KEY, null)?.let { return it }
+    // Ye aapki secret key hai — ise kisi ko mat batana aur apne HTML generator mein bhi YAHI same rakhna
+    private const val SECRET_KEY = "SCHL_ATTEND_2026_PRIVATE_SALT"
+    private const val PREFS_NAME = "app_setup_prefs"
+    private const val KEY_ACTIVATED_CODE = "saved_setup_code"
 
-        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val generatedCode = bytes.joinToString("") { "%02x".format(it) }
-        // Commit before rendering the code, so a relaunch returns the same value.
-        preferences.edit().putString(INSTALLATION_CODE_KEY, generatedCode).commit()
-        return generatedCode
+    @SuppressLint("HardwareIds")
+    fun getDeviceId(context: Context): String {
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ) ?: "UNKNOWN"
+
+        // Short 8-character Device ID banata hai (e.g., A1B2-C3D4)
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("DEV:$androidId".toByteArray())
+        val hex = digest.joinToString("") { "%02X".format(it) }.take(8)
+        return "${hex.substring(0, 4)}-${hex.substring(4, 8)}"
     }
 
-    fun isThisDeviceActivated(context: Context): Boolean {
-        // Google Lens and chat apps may insert spaces or line breaks in a long
-        // activation code. Keep only hexadecimal characters before comparing.
-        val expected = BuildConfig.DEVICE_BINDING_HASH
-            .lowercase()
-            .filter { it in '0'..'9' || it in 'a'..'f' }
-        return expected.isNotEmpty() && MessageDigest.isEqual(
-            expected.encodeToByteArray(),
-            activationCode(context).encodeToByteArray()
-        )
+    fun generateExpectedSetupCode(deviceId: String): String {
+        val cleanId = deviceId.trim().uppercase().replace("-", "")
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(SECRET_KEY.toByteArray(), "HmacSHA256"))
+        val hash = mac.doFinal(cleanId.toByteArray())
+        val hex = hash.joinToString("") { "%02X".format(it) }.take(8)
+        return "${hex.substring(0, 4)}-${hex.substring(4, 8)}"
+    }
+
+    fun verifyAndSaveSetupCode(context: Context, inputCode: String): Boolean {
+        val deviceId = getDeviceId(context)
+        val expected = generateExpectedSetupCode(deviceId)
+        val normalizedInput = inputCode.trim().uppercase().replace("-", "")
+        val normalizedExpected = expected.replace("-", "")
+
+        return if (normalizedInput == normalizedExpected) {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putString(KEY_ACTIVATED_CODE, expected).apply()
+            true
+        } else {
+            false
+        }
+    }
+
+    fun isActivated(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val savedCode = prefs.getString(KEY_ACTIVATED_CODE, null) ?: return false
+        val expected = generateExpectedSetupCode(getDeviceId(context))
+        return savedCode == expected
     }
 }
