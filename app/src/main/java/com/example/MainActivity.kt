@@ -220,4 +220,154 @@ fun TrfAttendanceApp(viewModel: AttendanceViewModel) {
 
     val isErrorMessage = message?.isError == true
 
-    Box(modifier = Modifier
+    Box(modifier = Modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isWideLayout = maxWidth >= 720.dp
+
+            val contentForScreen: @Composable (AppScreen, Boolean) -> Unit = { screen, showBack ->
+                when (screen) {
+                    AppScreen.HOME -> HomeScreen(
+                        siteCount = sitesWithCounts.size,
+                        employeeCount = allEmployees.size,
+                        onNavigate = viewModel::navigateTo
+                    )
+
+                    AppScreen.ADD_SITE -> SitesScreen(
+                        sites = sitesWithCounts,
+                        onAddSite = viewModel::addSite,
+                        onUpdateSite = viewModel::updateSite,
+                        onBack = viewModel::navigateBackHome,
+                        showTopBarBack = showBack
+                    )
+
+                    AppScreen.ADD_EMPLOYEE -> EmployeesScreen(
+                        sites = allSites,
+                        designations = allDesignations,
+                        employees = allEmployees,
+                        onAddEmployee = viewModel::addEmployee,
+                        onUpdateEmployee = viewModel::updateEmployee,
+                        onGoToAddSite = { viewModel.navigateTo(AppScreen.ADD_SITE) },
+                        onBack = viewModel::navigateBackHome,
+                        showTopBarBack = showBack
+                    )
+
+                    AppScreen.MARK_ATTENDANCE -> MarkAttendanceScreen(
+                        sites = allSites,
+                        allEmployees = allEmployees,
+                        savedEmployeeIds = savedEmployeeIds,
+                        state = attendanceState,
+                        onSelectSite = viewModel::selectAttendanceSite,
+                        onSelectEmployee = viewModel::selectAttendanceEmployee,
+                        onSelectMonthYear = viewModel::selectAttendanceMonthYear,
+                        onStepMonth = viewModel::stepAttendanceMonth,
+                        onOpenDayEditor = viewModel::openDayEditor,
+                        onCloseDayEditor = viewModel::closeDayEditor,
+                        onUpdateDayHours = viewModel::updateDayHours,
+                        onClearAllDays = viewModel::clearAllDays,
+                        onFillAllPresent = viewModel::fillAllPresent,
+                        onFillFirstHalf = viewModel::fillFirstHalfPresent,
+                        onFillSecondHalf = viewModel::fillSecondHalfPresent,
+                        onUpdateAdvance = viewModel::updateAdvanceAmount,
+                        onSaveAttendance = { viewModel.saveAttendance() },
+                        onGoToAddSite = { viewModel.navigateTo(AppScreen.ADD_SITE) },
+                        onGoToAddEmployee = { viewModel.navigateTo(AppScreen.ADD_EMPLOYEE) },
+                        onBack = viewModel::navigateBackHome,
+                        showTopBarBack = showBack
+                    )
+
+                    AppScreen.EXPORT_EXCEL -> ExportExcelScreen(
+                        sites = allSites,
+                        state = exportState,
+                        onSelectSite = viewModel::selectExportSite,
+                        onSelectMonthYear = viewModel::selectExportMonthYear,
+                        onExportAndShare = {
+                            viewModel.exportExcelAndShare(context) { chooserIntent ->
+                                try {
+                                    context.startActivity(chooserIntent)
+                                } catch (_: ActivityNotFoundException) {
+                                    // Graceful no-op fallback if no share handler exists on device
+                                }
+                            }
+                        },
+                        onGoToAddSite = { viewModel.navigateTo(AppScreen.ADD_SITE) },
+                        onBack = viewModel::navigateBackHome,
+                        showTopBarBack = showBack
+                    )
+                }
+            }
+
+            if (isWideLayout) {
+                val activeWideScreen = if (currentScreen == AppScreen.HOME) {
+                    AppScreen.MARK_ATTENDANCE
+                } else {
+                    currentScreen
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    NavigationRail(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .width(96.dp),
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        NavigationRailItem(
+                            selected = activeWideScreen == AppScreen.ADD_SITE,
+                            onClick = { viewModel.navigateTo(AppScreen.ADD_SITE) },
+                            icon = { Icon(Icons.Filled.Domain, contentDescription = "Add Class") },
+                            label = { Text("Classes") }
+                        )
+                        NavigationRailItem(
+                            selected = activeWideScreen == AppScreen.ADD_EMPLOYEE,
+                            onClick = { viewModel.navigateTo(AppScreen.ADD_EMPLOYEE) },
+                            icon = { Icon(Icons.Filled.PersonAdd, contentDescription = "Add Student") },
+                            label = { Text("Student") }
+                        )
+                        NavigationRailItem(
+                            selected = activeWideScreen == AppScreen.MARK_ATTENDANCE,
+                            onClick = { viewModel.navigateTo(AppScreen.MARK_ATTENDANCE) },
+                            icon = { Icon(Icons.Filled.CalendarMonth, contentDescription = "Mark Attendance") },
+                            label = { Text("Attend") }
+                        )
+                        NavigationRailItem(
+                            selected = activeWideScreen == AppScreen.EXPORT_EXCEL,
+                            onClick = { viewModel.navigateTo(AppScreen.EXPORT_EXCEL) },
+                            icon = { Icon(Icons.Filled.TableChart, contentDescription = "Export Excel") },
+                            label = { Text("Export") }
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        Crossfade(targetState = activeWideScreen, label = "wide_screen_fade") { target ->
+                            contentForScreen(target, false)
+                        }
+                    }
+                }
+            } else {
+                Crossfade(targetState = currentScreen, label = "screen_fade") { target ->
+                    contentForScreen(target, true)
+                }
+            }
+        }
+
+        // Global Snackbar positioned cleanly above system navigation bars
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                containerColor = if (isErrorMessage) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    ActionEmerald
+                },
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        }
+    }
+}
