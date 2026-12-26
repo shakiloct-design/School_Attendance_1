@@ -111,19 +111,6 @@ private fun SetupCodeScreen(onUnlocked: () -> Unit) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "App Setup Required",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Niche diya gaya code copy karke WhatsApp par bhejein aur Setup Code prapt karein.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
@@ -131,11 +118,6 @@ private fun SetupCodeScreen(onUnlocked: () -> Unit) {
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "Device ID",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = deviceId,
                         fontSize = 24.sp,
@@ -162,7 +144,7 @@ private fun SetupCodeScreen(onUnlocked: () -> Unit) {
                     setupCodeInput = it
                     errorMessage = ""
                 },
-                label = { Text("Enter Setup Code") },
+                label = { Text("Setup Code") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -188,7 +170,7 @@ private fun SetupCodeScreen(onUnlocked: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Verify & Start")
+                Text("Enter")
             }
         }
     }
