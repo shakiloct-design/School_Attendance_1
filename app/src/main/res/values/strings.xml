@@ -38,7 +38,7 @@
 
     <!-- Designations -->
     <string name="designation_name_label">Designation Name</string>
-    <string name="designation_name_hint">e.g. HM, Supervisor, HK Boy</string>
+    <string name="designation_name_hint">e.g. Class Teacher, Principal, Staff</string>
     <string name="add_designation_button">Add Designation</string>
     <string name="edit_designation_title">Edit Designation</string>
     <string name="existing_designations_title">Existing Designations</string>
